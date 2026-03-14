@@ -46,7 +46,7 @@ npm run dev
 
 ## 🌐 Deployment
 The project supports various deployment strategies, including a **Hybrid Setup** (highly recommended for performance):
-- **Frontend**: Hosted on high-speed static providers like **Vercel** or **Netlify**.
+- **Frontend**: Hosted on [Netlify](https://animated-crumble-a74b4c.netlify.app/) (Global CDN).
 - **Backend**: Hosted locally or on a cloud VM (Oracle Cloud Always Free).
 
 For detailed step-by-step instructions, see the **[Deployment Guide](.gemini/antigravity/brain/2bf1d96b-536f-4c1d-bce8-9b832359d9ce/deployment_guide.md)**.
