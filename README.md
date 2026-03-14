@@ -114,3 +114,48 @@ curl -X POST http://localhost:8080/vehicles/location -H "Content-Type: applicati
 Look at your `Terminal 2 (Worker Logging)`: The worker will output that the boundary violation and state mismatch was detected inside PostgreSQL PostGIS geometry analysis.
 
 Look at your `Terminal 3 (wscat)`: The API Service has pushed a completely nested JSON dataset out dynamically over the socket! This is ready for real-time Frontend visualization mapping!
+
+---
+
+## 📡 Detailed API Execution Flows
+
+Here is the step-by-step execution path for each endpoint handled by the Gin API server and background Worker:
+
+### 1. `POST /geofences`
+1. Validates the incoming JSON payload and confirms the `coordinates` array forms a closed polygon (min 4 points, first matching last).
+2. Converts the nested `[lat, lng]` coordinate pairs into a true PostGIS `WKT (Well-Known Text)` string: `POLYGON((x y, ...))`.
+3. Executes a direct SQL `INSERT` into the `geofences` Postgres table, mapping the WKT text into a `GEOMETRY` column structure.
+
+### 2. `GET /geofences`
+1. Executes a SQL query returning active boundaries, utilizing the `ST_AsGeoJSON(polygon)` PostGIS function to safely unpack the stored geometries back into JSON arrays.
+2. Converts the raw output back into nested `[lat, lng]` arrays for frontend Google Maps rendering.
+
+### 3. `POST /vehicles` & `GET /vehicles`
+1. Operates smoothly on standard CRUD logic directly connected to the `vehicles` PostgreSQL table.
+
+### 4. `POST /vehicles/location`
+**The ingestion endpoint mapping the bridge between REST and Kafka Streaming.**
+1. Validates the incoming coordinate ping.
+2. **Synchronous DB Hit**: Builds a PostGIS `POINT()` and executes `ST_Within` against all known geofences to immediately identify all zones this vehicle currently occupies.
+3. **Async Dispatch**: Packs the entire request into a JSON wrapper and submits it to the `vehicle-locations` **Kafka** topic using the `vehicle_id` as a partition key (ensuring total chronological ordering in the stream).
+4. **Cache Setting**: Sets the `vehicle:latest_location:{id}` key in Redis so the `GET` route below has instant state lookup access without hitting Postgres.
+5. Emits a `202 Accepted` to the client possessing the `current_geofences` list fetched in step 2.
+
+### 5. `GET /vehicles/location/{vehicle_id}`
+1. Executes an extremely fast O(1) fetch against **Redis** for the `vehicle:latest_location:{id}` key.
+2. Formats modern geofence context boundaries and responds.
+
+### 6. `POST /alerts/configure` & `GET /alerts`
+1. Manages direct insertion and retrieval of targeted routing rules inside the `alerts_config` Postgres table. These configs govern exactly what the Worker daemon is allowed to broadcast over the WebSocket (e.g., "Only trigger if truck A leaves zone B").
+
+### 7. `GET /violations/history`
+1. A dynamic query builder filtering the historical `violations` PostGIS table utilizing query parameters, `JOIN`ing the vehicle and boundary schema to provide human-readable event lists.
+
+### 8. `GET /ws/alerts` (The WebSocket Upgrader)
+**The real-time TCP tunnel for dashboard rendering.**
+1. Re-negotiates the incoming HTTP request strictly into an active WebSocket binary tunnel.
+2. Binds directly to the local **Redis Pub/Sub** engine, executing a `Subscribe("alerts")` block.
+3. Looping asynchronously, the server waits. The moment the background Kafka worker daemon detects a geospatial violation matching a known database Config Rule, the worker fires a nested JSON block to the Redis Channel. 
+4. The Gin router instantaneously receives that Pub/Sub event and shoves it directly down the open socket via `ws.WriteMessage()`.
+
+*(All API responses are wrapped by a custom handler returning execution latency within `"time_ns"`!)*
