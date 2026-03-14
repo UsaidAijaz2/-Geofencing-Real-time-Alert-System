@@ -33,28 +33,20 @@ Ensure you have the following installed locally:
 - [Go 1.22+](https://go.dev/doc/install)
 - Standard network tools: `curl` and `wscat` (install wscat via `npm i -g wscat`).
 
-### 2. Standup the Infrastructure Data Layer
-Boot PostgreSQL (with PostGIS installed), Redis, ZooKeeper, and Apache Kafka.
+### 2. Standup the Entire Infrastructure
+We have fully containerized the application. Boot PostgreSQL (with PostGIS installed), Redis, ZooKeeper, Apache Kafka, the API Server, and the Processing Worker all at once under the same network:
 ```bash
 # From the project root where `docker-compose.yml` resides
-docker-compose up -d
+docker-compose up -d --build
 ```
-> Wait 15-20 seconds for the Kafka Broker to initialize its topics completely after ZooKeeper spins up.
+> Note: The Go services have `depends_on` rules applied so they will wait for Kafka to start and Postgres to become healthy before executing their entrypoints. In case of Kafka taking too long on initial boot, Docker will automatically restart the services.
 
-### 3. Run the Core Services
-You will need two separate terminal windows as the services operate exclusively.
-
-**Terminal 1: Start the REST API and WebSocket Upgrader**
+### 3. Verify System Health
+Check that all 5 containers are running stably:
 ```bash
-# Starts listening on port :8080
-go run cmd/api/main.go
+docker-compose ps
 ```
-
-**Terminal 2: Start the Processing Worker Daemon**
-```bash
-# Establishes Kafka consumer loop and maintains Postgres pooling
-go run cmd/worker/main.go
-```
+The API Server maps internally to your host at `localhost:8080`.
 
 ---
 
