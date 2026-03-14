@@ -8,7 +8,7 @@ import Vehicles from './pages/Vehicles';
 import Alerts from './pages/Alerts';
 import History from './pages/History';
 
-import { useAlertSocket } from './hooks/useAlertSocket';
+import { useAlertSocket } from './hooks/useAlertSocket.jsx';
 
 function App() {
   // Initialize global WebSocket connection for real-time alerts

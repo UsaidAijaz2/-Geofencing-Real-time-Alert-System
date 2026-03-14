@@ -1,17 +1,23 @@
-const API_BASE = 'http://localhost:8080';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
 
 export const api = {
   // Geofences
   getGeofences: async (category = '') => {
     const url = category ? `${API_BASE}/geofences?category=${category}` : `${API_BASE}/geofences`;
-    const res = await fetch(url);
+    const res = await fetch(url, {
+      headers: { 'ngrok-skip-browser-warning': 'true' }
+    });
     if (!res.ok) throw new Error('Failed to fetch geofences');
-    return res.json();
+    const data = await res.json();
+    return data.geofences || (Array.isArray(data) ? data : []);
   },
   createGeofence: async (data) => {
     const res = await fetch(`${API_BASE}/geofences`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 
+        'Content-Type': 'application/json',
+        'ngrok-skip-browser-warning': 'true'
+      },
       body: JSON.stringify(data),
     });
     if (!res.ok) throw new Error('Failed to create geofence');
@@ -20,28 +26,39 @@ export const api = {
 
   // Vehicles
   getVehicles: async () => {
-    const res = await fetch(`${API_BASE}/vehicles`);
+    const res = await fetch(`${API_BASE}/vehicles`, {
+      headers: { 'ngrok-skip-browser-warning': 'true' }
+    });
     if (!res.ok) throw new Error('Failed to fetch vehicles');
-    return res.json();
+    const data = await res.json();
+    return data.vehicles || (Array.isArray(data) ? data : []);
   },
   createVehicle: async (data) => {
     const res = await fetch(`${API_BASE}/vehicles`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 
+        'Content-Type': 'application/json',
+        'ngrok-skip-browser-warning': 'true'
+      },
       body: JSON.stringify(data),
     });
     if (!res.ok) throw new Error('Failed to register vehicle');
     return res.json();
   },
   getVehicleLocation: async (id) => {
-    const res = await fetch(`${API_BASE}/vehicles/location/${id}`);
+    const res = await fetch(`${API_BASE}/vehicles/location/${id}`, {
+      headers: { 'ngrok-skip-browser-warning': 'true' }
+    });
     if (!res.ok) throw new Error('Failed to fetch vehicle location');
     return res.json();
   },
   updateLocation: async (data) => {
     const res = await fetch(`${API_BASE}/vehicles/location`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 
+        'Content-Type': 'application/json',
+        'ngrok-skip-browser-warning': 'true'
+      },
       body: JSON.stringify(data),
     });
     if (!res.ok) throw new Error('Failed to send location update');
@@ -50,14 +67,20 @@ export const api = {
 
   // Alerts
   getAlerts: async () => {
-    const res = await fetch(`${API_BASE}/alerts`);
+    const res = await fetch(`${API_BASE}/alerts`, {
+      headers: { 'ngrok-skip-browser-warning': 'true' }
+    });
     if (!res.ok) throw new Error('Failed to fetch alerts');
-    return res.json();
+    const data = await res.json();
+    return data.alerts || (Array.isArray(data) ? data : []);
   },
   configureAlert: async (data) => {
     const res = await fetch(`${API_BASE}/alerts/configure`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 
+        'Content-Type': 'application/json',
+        'ngrok-skip-browser-warning': 'true'
+      },
       body: JSON.stringify(data),
     });
     if (!res.ok) throw new Error('Failed to configure alert');
@@ -69,8 +92,11 @@ export const api = {
     const query = new URLSearchParams({ limit });
     if (vehicle_id) query.append('vehicle_id', vehicle_id);
     if (geofence_id) query.append('geofence_id', geofence_id);
-    const res = await fetch(`${API_BASE}/violations/history?${query}`);
+    const res = await fetch(`${API_BASE}/violations/history?${query}`, {
+      headers: { 'ngrok-skip-browser-warning': 'true' }
+    });
     if (!res.ok) throw new Error('Failed to fetch history');
-    return res.json();
+    const data = await res.json();
+    return data.history || data.violations || (Array.isArray(data) ? data : []);
   }
 };

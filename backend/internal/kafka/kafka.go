@@ -2,6 +2,7 @@ package kafka
 
 import (
 	"os"
+	"time"
 
 	kafka_client "github.com/segmentio/kafka-go"
 )
@@ -27,8 +28,9 @@ func InitKafka() {
 		Brokers:  []string{brokers},
 		Topic:    "vehicle-locations",
 		GroupID:  "geofence-worker-group",
-		MinBytes: 10e3, // 10KB
-		MaxBytes: 10e6, // 10MB
+		MinBytes: 1,      // Process every message immediately
+		MaxBytes: 10e6,   // 10MB
+		MaxWait:  500 * time.Millisecond,
 	})
 }
 

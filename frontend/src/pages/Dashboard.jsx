@@ -54,8 +54,21 @@ export default function Dashboard() {
         api.getVehicles().catch(() => [])
       ]);
       setGeofences(fencesRes);
-      setVehicles(vehRes);
-      if (vehRes.length > 0) setSimVehicleId(vehRes[0].id);
+      
+      // Fetch locations for each vehicle
+      const vehWithLocs = await Promise.all(
+        vehRes.map(async (v) => {
+          try {
+            const locRes = await api.getVehicleLocation(v.id);
+            return { ...v, location: locRes.current_location };
+          } catch {
+            return { ...v, location: null };
+          }
+        })
+      );
+      
+      setVehicles(vehWithLocs);
+      if (vehWithLocs.length > 0) setSimVehicleId(vehWithLocs[0].id);
     } catch (err) {
       toast.error('Could not load dashboard data');
     }
@@ -102,6 +115,13 @@ export default function Dashboard() {
         timestamp: new Date().toISOString()
       });
       toast.success(`Vehicle pinged! (Currently in ${res.current_geofences?.length || 0} zones)`);
+      
+      // Immediate local update for snappy UI
+      setVehicles(prev => prev.map(v => 
+        v.id === simVehicleId 
+          ? { ...v, location: { latitude: lat, longitude: lng } } 
+          : v
+      ));
     } catch (err) {
       toast.error('Failed to send location update');
     }
@@ -167,12 +187,33 @@ export default function Dashboard() {
                 fillOpacity: 0.2,
                 weight: 2
               }}
+              eventHandlers={{
+                click: (e) => {
+                  if (!isDrawing && simVehicleId) {
+                    handlePing(e.latlng.lat, e.latlng.lng);
+                  }
+                },
+              }}
             >
               <Popup>
                 <strong>{fence.name}</strong><br/>
                 Category: <i>{fence.category}</i>
               </Popup>
             </Polygon>
+          ))}
+
+          {/* Render Active Vehicles */}
+          {vehicles.map(vehicle => vehicle.location && (
+            <Marker 
+              key={vehicle.id} 
+              position={[vehicle.location.latitude, vehicle.location.longitude]}
+            >
+              <Popup>
+                <strong>{vehicle.vehicle_number}</strong><br/>
+                Driver: {vehicle.driver_name || 'N/A'}<br/>
+                Type: {vehicle.vehicle_type}
+              </Popup>
+            </Marker>
           ))}
 
           {/* Render Active Draw Buffer */}
