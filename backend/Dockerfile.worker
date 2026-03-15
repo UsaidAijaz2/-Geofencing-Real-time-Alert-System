@@ -8,15 +8,24 @@ RUN apk add --no-cache git
 COPY go.mod go.sum ./
 RUN go mod download
 
-# Build the Worker binary
+# Build the Worker binary with debug symbols
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -o /worker-daemon ./cmd/worker
+RUN GOPROXY=direct GOSUMDB=off go install github.com/go-delve/delve/cmd/dlv@latest
+RUN CGO_ENABLED=0 GOOS=linux go build -gcflags="all=-N -l" -o /worker-daemon ./cmd/worker
 
-# Final minimal image
+# Final image
 FROM alpine:latest
 
 WORKDIR /
 
-COPY --from=builder /worker-daemon /worker-daemon
+# Install libc6-compat for delve if needed on Alpine
+RUN apk add --no-cache libc6-compat
 
-CMD ["/worker-daemon"]
+COPY --from=builder /worker-daemon /worker-daemon
+COPY --from=builder /go/bin/dlv /dlv
+
+# Expose Debug port (using 40001 for worker to avoid conflict)
+EXPOSE 40001
+
+# Run Delve in headless mode and start the app immediately
+CMD ["/dlv", "--listen=:40001", "--headless=true", "--api-version=2", "--accept-multiclient", "exec", "/worker-daemon", "--continue"]

@@ -195,7 +195,7 @@ func IngestLocation(c *gin.Context) {
 	pointWKT := fmt.Sprintf("POINT(%f %f)", loc.Longitude, loc.Latitude)
 	rows, err := db.Pool.Query(context.Background(), `
 		SELECT id, name FROM geofences 
-		WHERE ST_Within(ST_GeomFromText($1, 4326), polygon)`, pointWKT)
+		WHERE ST_Intersects(ST_GeomFromText($1, 4326), polygon)`, pointWKT)
 
 	var currentFences []models.CurrentGeofenceState
 	if err == nil {
@@ -265,7 +265,7 @@ func GetVehicleLocation(c *gin.Context) {
 	pointWKT := fmt.Sprintf("POINT(%f %f)", loc.Longitude, loc.Latitude)
 	rows, err := db.Pool.Query(context.Background(), `
 		SELECT id, name, category FROM geofences 
-		WHERE ST_Within(ST_GeomFromText($1, 4326), polygon)`, pointWKT)
+		WHERE ST_Intersects(ST_GeomFromText($1, 4326), polygon)`, pointWKT)
 
 	var currentFences []models.CurrentGeofenceState
 	if err == nil {

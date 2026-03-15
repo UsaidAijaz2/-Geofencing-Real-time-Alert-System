@@ -47,9 +47,15 @@ npm run dev
 ## 🌐 Deployment
 The project supports various deployment strategies, including a **Hybrid Setup** (highly recommended for performance):
 - **Frontend**: Hosted on [Netlify](https://animated-crumble-a74b4c.netlify.app/) (Global CDN).
-- **Backend**: Hosted locally or on a cloud VM (Oracle Cloud Always Free).
+- **Backend**: Hosted locally accessed using ngrok
 
-For detailed step-by-step instructions, see the **[Deployment Guide](.gemini/antigravity/brain/2bf1d96b-536f-4c1d-bce8-9b832359d9ce/deployment_guide.md)**.
+## 🐳 Docker Hub Images
+Full step-by-step instructions for building and pushing your own images can be found in the **[Deployment Guide](file:///Users/usaid/.gemini/antigravity/brain/2bf1d96b-536f-4c1d-bce8-9b832359d9ce/deployment_guide.md#docker-hub-publishing-guide)**.
+
+- **API Server**: `docker pull [YOUR_DOCKER_USERNAME]/geofence-api`
+- **Worker Service**: `docker pull [YOUR_DOCKER_USERNAME]/geofence-worker`
+
+To run using Docker Hub images, update your `docker-compose.yml` to use `image:` tags instead of `build:`.
 
 ## 📁 Project Structure
 - `/frontend`: React application (Map Dashboard).
@@ -58,3 +64,6 @@ For detailed step-by-step instructions, see the **[Deployment Guide](.gemini/ant
     - `/cmd/worker`: Spatial processing engine.
     - `/internal`: Shared packages (DB, Kafka, Redis).
 - `docker-compose.yml`: Local environment orchestration.
+
+
+ngrok http --domain=digestedly-halterlike-charlene.ngrok-free.dev 8080

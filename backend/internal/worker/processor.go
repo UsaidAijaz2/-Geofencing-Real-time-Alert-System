@@ -50,7 +50,7 @@ func processLocation(ctx context.Context, loc models.LocationUpdate) {
 	// 2. Find Geofences this point is currently IN
 	rows, err := db.Pool.Query(ctx, `
 		SELECT id, name, category FROM geofences 
-		WHERE ST_Within(ST_GeomFromText($1, 4326), polygon)`, pointWKT)
+		WHERE ST_Intersects(ST_GeomFromText($1, 4326), polygon)`, pointWKT)
 	if err != nil {
 		log.Printf("db query error for point-in-polygon: %v", err)
 		return

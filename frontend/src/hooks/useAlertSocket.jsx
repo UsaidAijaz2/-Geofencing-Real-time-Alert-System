@@ -6,7 +6,12 @@ export function useAlertSocket() {
   const [isConnected, setIsConnected] = useState(false);
 
   useEffect(() => {
-    const ws = new WebSocket('ws://localhost:8080/ws/alerts');
+    const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+    const wsProtocol = apiBase.startsWith('https') ? 'wss' : 'ws';
+    const wsHost = apiBase.replace(/^https?:\/\//, '');
+    const wsUrl = `${wsProtocol}://${wsHost}/ws/alerts`;
+
+    const ws = new WebSocket(wsUrl);
 
     ws.onopen = () => {
       console.log('Connected to Alert WebSocket');

@@ -9,18 +9,24 @@ RUN apk add --no-cache git
 COPY go.mod go.sum ./
 RUN go mod download
 
-# Build the API binary
+# Build the API binary with debug symbols
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -o /api-server ./cmd/api
+RUN GOPROXY=direct GOSUMDB=off go install github.com/go-delve/delve/cmd/dlv@latest
+RUN CGO_ENABLED=0 GOOS=linux go build -gcflags="all=-N -l" -o /api-server ./cmd/api
 
-# Final minimal image
+# Final image
 FROM alpine:latest
 
 WORKDIR /
 
+# Install libc6-compat for delve if needed on Alpine
+RUN apk add --no-cache libc6-compat
+
 COPY --from=builder /api-server /api-server
+COPY --from=builder /go/bin/dlv /dlv
 
-# Expose API port
-EXPOSE 8080
+# Expose API and Debug ports
+EXPOSE 8080 40000
 
-CMD ["/api-server"]
+# Run Delve in headless mode and start the app immediately
+CMD ["/dlv", "--listen=:40000", "--headless=true", "--api-version=2", "--accept-multiclient", "exec", "/api-server", "--continue"]

@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS geofences (
 );
 
 CREATE INDEX IF NOT EXISTS idx_geofences_polygon ON geofences USING GIST (polygon);
+CREATE INDEX IF NOT EXISTS idx_geofences_category ON geofences (category);
 
 CREATE TABLE IF NOT EXISTS vehicles (
     id VARCHAR(50) PRIMARY KEY,
